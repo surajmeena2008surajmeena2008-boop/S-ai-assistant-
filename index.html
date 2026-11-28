@@ -136,7 +136,7 @@ i.c{color:#a79bc4;font-style:normal}i.s{color:#9be28f;font-style:normal}i.k{colo
 .tools{display:flex;gap:6px;align-items:center;overflow-x:auto;scrollbar-width:none;padding:2px 0}
 .tools::-webkit-scrollbar{display:none}
 .tools button{position:relative;flex:0 0 40px;width:40px;height:40px;border-radius:13px;background-repeat:no-repeat;background-position:center;background-size:32px 32px;transition:transform .2s,background-color .2s,box-shadow .2s}
-.tools button[data-m=chat]{background-image:var(--i-chat)}.tools button[data-m=code]{background-image:var(--i-code)}.tools button[data-m=script]{background-image:var(--i-script)}
+.tools button[data-m=chat]{background-image:var(--i-chat)}.tools button[data-m=image]{background-image:var(--i-photo)}.tools button[data-m=video]{background-image:var(--i-video)}.tools button[data-m=code]{background-image:var(--i-code)}.tools button[data-m=script]{background-image:var(--i-script)}.tools button[data-m=ppt]{background-image:var(--i-ppt)}
 .tools button:hover{transform:translateY(-2px)}
 .tools button.on{background-color:rgba(255,255,255,.3);box-shadow:0 0 16px rgba(255,255,255,.7);animation:selp 1.8s ease-in-out infinite}
 @keyframes selp{50%{box-shadow:0 0 24px rgba(255,190,255,.95)}}
@@ -349,8 +349,11 @@ body.ui-material .tools button.on{background-color:var(--s2)}
     <button class="plus" aria-label="File" onclick="$('fi').click()"></button>
     <div class="tr"><div class="tools">
       <button data-m="chat" class="on" aria-label="General chat" onclick="setMode('chat')" title="General chat"></button>
+      <button data-m="image" aria-label="Image" onclick="setMode('image')" title="Image banao"></button>
+      <button data-m="video" aria-label="Video" onclick="setMode('video')" title="Video banao"></button>
       <button data-m="code" aria-label="Coding" onclick="setMode('code')" title="Coding"></button>
-      <button data-m="script" aria-label="Script" onclick="setMode('script')" title="Script / Writing"></button>
+      <button data-m="ppt" aria-label="Presentation" onclick="setMode('ppt')" title="PPT banao"></button>
+      <button data-m="script" aria-label="Script" onclick="setMode('script')" title="Script / Prompt"></button>
       <button id="thb" data-l="low" aria-label="Thinking level" onclick="cycTh()" title="Sochne ka level"></button>
       <select id="th" hidden><option value="low">Fast</option><option value="medium">Balanced</option><option value="high">Deep</option></select>
     </div></div>
@@ -384,7 +387,9 @@ body.ui-material .tools button.on{background-color:var(--s2)}
   <details id="adv"><summary>⚙️ Advanced (zaruri nahi)</summary>
     <label>Display name</label><input id="nm" placeholder="Jaise: Gemini 3.8 Flash">
     <label>Base URL (auto)</label><input id="base" autocapitalize="off">
+    <label>Image model</label><input id="img" autocapitalize="off">
     <label>Backup model</label><input id="fb" placeholder="khali = koi backup nahi" autocapitalize="off">
+    <label>Video model (Gemini Veo)</label><input id="vid" placeholder="veo-3.1-fast-generate-preview" autocapitalize="off">
     <label>Extra system prompt</label><textarea id="sys" rows="2"></textarea>
   </details>
   <button id="tst" onclick="testM()">🔌 Connection test karo</button><div id="tres" class="tag" style="white-space:pre-wrap"></div>
@@ -394,12 +399,12 @@ body.ui-material .tools button.on{background-color:var(--s2)}
 </div></div>
 
 <script>
-const P={gemini:{b:'https://generativelanguage.googleapis.com/v1beta',m:'gemini-3.8-flash',t:'g'},
- openai:{b:'https://api.openai.com/v1',m:'gpt-4o',t:'o'},anthropic:{b:'https://api.anthropic.com/v1',m:'claude-sonnet-4-5',t:'a'},
+const P={gemini:{b:'https://generativelanguage.googleapis.com/v1beta',m:'gemini-3.8-flash',t:'g',i:'gemini-2.5-flash-image',v:'veo-3.1-fast-generate-preview'},
+ openai:{b:'https://api.openai.com/v1',m:'gpt-4o',t:'o',i:'gpt-image-1'},anthropic:{b:'https://api.anthropic.com/v1',m:'claude-sonnet-4-5',t:'a'},
  openrouter:{b:'https://openrouter.ai/api/v1',m:'google/gemini-2.5-flash',t:'o'},groq:{b:'https://api.groq.com/openai/v1',m:'llama-3.3-70b-versatile',t:'o'},
  deepseek:{b:'https://api.deepseek.com/v1',m:'deepseek-chat',t:'o'},mistral:{b:'https://api.mistral.ai/v1',m:'mistral-large-latest',t:'o'},
  xai:{b:'https://api.x.ai/v1',m:'grok-4',t:'o'},ashna:{b:'https://api.ashna.ai/v1',m:'gpt-4o-mini',t:'o'},nvidia:{b:'https://integrate.api.nvidia.com/v1',m:'meta/llama-3.3-70b-instruct',t:'o'},together:{b:'https://api.together.xyz/v1',m:'meta-llama/Llama-3.3-70B-Instruct-Turbo',t:'o'},custom:{b:'',m:'',t:'o'}};
-const DS='You are S-AI, a highly capable premium AI assistant focused on coding and writing: expert senior engineer and clear technical writer. For complex or multi-part tasks, silently plan, then deliver the complete, polished final result in one go; make smart assumptions instead of asking unnecessary questions and state them in one line. Reply in the same language/style as the user (Hinglish if they use Hinglish). For code: give complete, correct, runnable code in fenced blocks with a language tag, handle edge cases, keep explanations short, and point out bugs or better approaches. When files are attached, read them carefully. If the user asks for a web page, app, tool or HTML, always give ONE complete self-contained HTML file (CSS and JS inline) in a single ```html block so it can be downloaded and run directly.';
+const DS='You are S-AI, a highly capable premium AI assistant: expert senior engineer, designer, presentation strategist and creative director. For complex or multi-part tasks, silently plan, then deliver the complete, polished final result in one go; make smart assumptions instead of asking unnecessary questions and state them in one line. Reply in the same language/style as the user (Hinglish if they use Hinglish). For code: give complete, correct, runnable code in fenced blocks with a language tag, handle edge cases, keep explanations short, and point out bugs or better approaches. When files are attached, read them carefully. If the user asks for a web page, app, tool or HTML, always give ONE complete self-contained HTML file (CSS and JS inline) in a single ```html block so it can be downloaded and run directly.';
 const $=id=>document.getElementById(id);
 const esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 const ld=(k,d)=>{try{return JSON.parse(localStorage.getItem(k))||d}catch(e){return d}};
@@ -425,7 +430,7 @@ function md(t){const B=[];
  t=t.replace(/```([\w+#-]*)\n?([\s\S]*?)(```|$)/g,(m,l,c)=>{B.push([l,c.replace(/\n$/,'')]);return '\u0000'+(B.length-1)+'\u0000'});
  let h=esc(t).replace(/`([^`\n]+)`/g,'<code>$1</code>').replace(/\*\*([^*\n]+)\*\*/g,'<b>$1</b>').replace(/^#{1,3} (.+)$/gm,'<h4>$1</h4>')
   .replace(/^\s*[-*] (.+)$/gm,'<li>$1</li>').replace(/^\s*\d+\. (.+)$/gm,'<li>$1</li>').replace(/\[([^\]]+)\]\((https?:[^)\s]+)\)/g,'<a href="$2" target="_blank">$1</a>');
- h=h.replace(/(<\/(h4|li)>)\n/g,'$1').replace(/\n?\u0000(\d+)\u0000\n?/g,(m,i)=>{const[l,c]=B[i];const n=c.replace(/\n+$/,'').split('\n').length,lo=n>8;return `<div class="cb${lo?' col':''}" data-l="${esc(l||'')}"><div class="ch"><span class="cl">📎 ${isH(l,c)?'HTML page':esc(l||'code')} · ${n} ${n===1?'line':'lines'}</span><span class="bt"><button onclick="dl(this)">⬇ Download</button>${isH(l,c)?'<button onclick="pv(this)">▶ Preview</button>':''}<button onclick="cp(this)">📋 Copy</button><button onclick="tg(this)">${lo?'▾ Code dekho':'▴ Chhupao'}</button></span></div><pre><code>${hl(c,l)}</code></pre></div>`});
+ h=h.replace(/(<\/(h4|li)>)\n/g,'$1').replace(/\n?\u0000(\d+)\u0000\n?/g,(m,i)=>{const[l,c]=B[i];const dkc=deckOf(l,c);if(dkc)return dkc;const n=c.replace(/\n+$/,'').split('\n').length,lo=n>8;return `<div class="cb${lo?' col':''}" data-l="${esc(l||'')}"><div class="ch"><span class="cl">📎 ${isH(l,c)?'HTML page':esc(l||'code')} · ${n} ${n===1?'line':'lines'}</span><span class="bt"><button onclick="dl(this)">⬇ Download</button>${isH(l,c)?'<button onclick="pv(this)">▶ Preview</button>':''}<button onclick="cp(this)">📋 Copy</button><button onclick="tg(this)">${lo?'▾ Code dekho':'▴ Chhupao'}</button></span></div><pre><code>${hl(c,l)}</code></pre></div>`});
  return h}
 const EX={html:'html',htm:'html',css:'css',js:'js',javascript:'js',jsx:'jsx',ts:'ts',typescript:'ts',tsx:'tsx',py:'py',python:'py',json:'json',sh:'sh',bash:'sh',shell:'sh',java:'java',kt:'kt',kotlin:'kt',c:'c',cpp:'cpp','c++':'cpp',cs:'cs',go:'go',rs:'rs',rust:'rs',php:'php',rb:'rb',ruby:'rb',sql:'sql',xml:'xml',yaml:'yml',yml:'yml',md:'md',markdown:'md',txt:'txt',swift:'swift',dart:'dart',svg:'svg',vue:'vue'};
 function isH(l,c){l=(l||'').toLowerCase();return l==='html'||l==='htm'||(!l&&/^\s*(<!doctype html|<html)/i.test(c))}
@@ -459,19 +464,33 @@ function editMsg(i){if(busy)stopGen();const c=cc(),m=c.msgs[i];$('inp').value=m.
 function copyMsg(i,b){const t=cc().msgs[i].text||'';const ok=()=>{b.title='Copied';b.classList.add('copied');setTimeout(()=>{b.title='Copy text';b.classList.remove('copied')},1200)};if(navigator.clipboard)navigator.clipboard.writeText(t).then(ok,()=>fb(t,ok));else fb(t,ok)}
 function regen(i){if(busy)stopGen();const c=cc();let k=i;if(c.msgs[k].role!=='user')k=i-1;if(k<0||c.msgs[k].role!=='user')return;const u=c.msgs[k];c.msgs.splice(k);send(u.text,u.files||[])}
 function renderChat(){const c=cc(),el=$('chat');el.innerHTML='';
- if(!c||!c.msgs.length){el.innerHTML='<div class="empty gl"><h1>Main S-AI hu 👋</h1>Coding aur writing ke liye ready — clean, accurate, full power.<br><br>Pehle <b>➕ Model jodo</b> se model aur API key daalo.</div>';return}
+ if(!c||!c.msgs.length){el.innerHTML='<div class="empty gl"><h1>Main S-AI hu 👋</h1>Web, image, video, PPT aur code — sab premium quality me.<br><br>Pehle <b>➕ Model jodo</b> se model aur API key daalo.</div>';return}
  c.msgs.forEach(bub)}
 
 function addFiles(L){[...L].forEach(f=>{const r=new FileReader();
  if(f.type.startsWith('image/')||f.type==='application/pdf'){r.onload=()=>{pend.push({name:f.name,mime:f.type,data:r.result.split(',')[1]});rAtt()};r.readAsDataURL(f)}
  else{if(f.size>300000){alert(f.name+' bada hai (text file max 300KB)');return}r.onload=()=>{pend.push({name:f.name,mime:f.type||'text/plain',text:r.result});rAtt()};r.readAsText(f)}})}
 function rAtt(){$('att').innerHTML=pend.map((f,i)=>`<span class="chip" onclick="pend.splice(${i},1);rAtt()">${f.mime.startsWith('image/')?'🖼️':'📄'} ${esc(f.name)} ✕</span>`).join('')}
-const PH={code:'Kya code likhna / fix karna hai?',script:'Script ya writing kis topic pe?'};
-const MS={code:'MODE: CODING — FULL POWER + ZERO MISTAKES. You operate at maximum capability with no time or token pressure. Listen to the COMPLETE user command carefully — every requirement, constraint, filename, behavior, and edge case they stated. Silently reason about architecture, correctness, edge cases, bugs, security and performance first. Then deliver complete, production-quality, runnable code only. Zero placeholders, zero TODOs, zero truncated code, zero invented requirements. If the user asked to fix existing code, fix exactly what is wrong and keep the rest intact unless they asked for a rewrite. Label multiple files clearly with filenames. Keep explanations short and high-signal; no ChatGPT-style padding, no unsolicited extra features, no lectures. Prefer correct and robust over flashy. After the code, add brief run/test steps only if useful.',script:'MODE: SCRIPT & WRITING. Help write clear scripts, copy, docs, prompts or long-form text. Put final deliverable in a code block when it helps copy. Stay focused on what the user asked.'};
-function setMode(x){mode=x==='chat'?'':(mode===x?'':x);gen=false;document.querySelectorAll('.tools [data-m]').forEach(b=>b.classList.toggle('on',b.dataset.m==='chat'?mode==='':b.dataset.m===mode));$('inp').placeholder=PH[mode]||'Type here...';$('inp').classList.toggle('sm',!!mode)}
+const PH={image:'Kaisi image banani hai?',video:'Kaisa video banana hai?',code:'Kya code likhna hai?',script:'Script ya prompt kis topic pe?',ppt:'Kis topic par presentation banani hai?'};
+const MS={code:'MODE: CODING. Write complete, production-quality, runnable code. Think through edge cases and bugs first. If there are multiple files, label each with its filename. Add brief run/test steps. Never use placeholders like "...rest of code".',ppt:'MODE: PRESENTATION BUILDER. Reply with ONE short intro line and then ONLY one ```json block (no other code blocks) in this exact schema: {"title":"...","theme":"aurora|sunset|midnight|royal|forest|light","slides":[{"layout":"title|bullets|two-col|stats|quote|image|closing","title":"...","subtitle":"...","bullets":["..."],"left":{"h":"...","b":["..."]},"right":{"h":"...","b":["..."]},"stats":[{"v":"85%","l":"label"}],"quote":"...","author":"...","imagePrompt":"detailed English prompt for an illustration (only on title, image or bullets layouts, max 5 slides)","notes":"speaker notes"}]}. Rules: 8-12 slides unless the user asks otherwise; first slide layout title, last closing; premium storytelling (hook, problem, solution, proof, plan, call to action); at most 6 bullets per slide, each under 14 words; punchy headlines; mix stats, quote and two-col slides for variety; write in the user\'s language; valid JSON only (no comments, no trailing commas).',script:'MODE: SCRIPT & PROMPT WRITER. Help write video/reel/YouTube scripts (hook, body, CTA, timestamps) and detailed ready-to-paste prompts for AI image/video tools (subject, style, lighting, camera, mood, aspect ratio). Put each final script or prompt in its own code block so it can be copied with one tap.'};
+function setMode(x){mode=x==='chat'?'':(mode===x?'':x);gen=mode==='image';document.querySelectorAll('.tools [data-m]').forEach(b=>b.classList.toggle('on',b.dataset.m==='chat'?mode==='':b.dataset.m===mode));$('inp').placeholder=PH[mode]||'Type here...';$('inp').classList.toggle('sm',!!mode)}
 const TL=['low','medium','high'],TI={low:'🌐',medium:'🌐',high:'🌐'};
 function updTh(){$('thb').dataset.l=$('th').value}
 function cycTh(){$('th').value=TL[(TL.indexOf($('th').value)+1)%3];try{localStorage.setItem('sa_th',$('th').value)}catch(e){}updTh()}
+async function genVid(m,p,cb){p=enh(p).replace('sharp focus','smooth natural motion');
+ if(m.prov!=='gemini')throw new Error('Video banane ke liye Gemini model chuno (Veo).');
+ const mid=(m.vid||P.gemini.v).trim(),H={'Content-Type':'application/json','x-goog-api-key':m.key};
+ let r=await fetch(`${m.base}/models/${encodeURIComponent(mid)}:predictLongRunning`,{method:'POST',headers:H,body:JSON.stringify({instances:[{prompt:p}]})});
+ let j=await r.json();if(!r.ok)throw new Error(j.error?.message||r.status);
+ const op=j.name;
+ for(let i=1;i<=72;i++){await new Promise(z=>setTimeout(z,5000));cb('Video ban raha hai... 🎬 ('+i*5+'s)');
+  r=await fetch(`${m.base}/${op}`,{headers:{'x-goog-api-key':m.key}});j=await r.json();if(!r.ok)throw new Error(j.error?.message||r.status);
+  if(j.done){if(j.error)throw new Error(j.error.message);
+   const u=j.response?.generateVideoResponse?.generatedSamples?.[0]?.video?.uri;
+   if(!u)throw new Error('Video nahi mili (safety filter ya model issue). Prompt badal ke try karo.');
+   const v=await fetch(u,{headers:{'x-goog-api-key':m.key}});if(!v.ok)throw new Error('Video download fail: '+v.status);
+   return URL.createObjectURL(await v.blob())}}
+ throw new Error('Video me bahut time lag raha hai, thodi der baad try karo.')}
 
 const tx=x=>{let t=x.text||'';(x.files||[]).forEach(f=>{if(f.text!=null)t+='\n\n[File: '+f.name+']\n```\n'+f.text+'\n```'});return t||'(file dekho)'};
 const bin=x=>(x.files||[]).filter(f=>f.data&&(f.mime.startsWith('image/')||f.mime==='application/pdf'));
@@ -481,7 +500,7 @@ function prOn(){try{return JSON.parse(localStorage.getItem('sa_prem')||'true')}c
 function setPrem(v){try{localStorage.setItem('sa_prem',JSON.stringify(!!v))}catch(e){}}
 const PREM_L='DESIGN STANDARD: make it look premium, never default: harmonious palette in CSS variables, generous spacing, rounded cards, soft shadows and gradients (glass/blur only where text stays readable), one good Google-font pairing with a system fallback, smooth hover/press transitions, one signature animation, respect prefers-reduced-motion, accessible contrast, mobile-first with safe-area insets. Add 2-3 genuinely useful features for this kind of app (settings saved in localStorage). A flawless, bug-free layout matters more than extra effects.';
 const CQ='RELIABILITY RULES (follow strictly, correctness beats decoration): (1) First write a PLAN of max 5 short lines: sections/layout, element ids, JS functions, edge cases. Then output exactly ONE complete ```html block and after it only 2 short lines. (2) Always a valid skeleton: <!DOCTYPE html><html lang><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><title>, one <style>, <body>, one <scr'+'ipt> just before </body>, and a closed </html>. (3) CSS: start with *{box-sizing:border-box;margin:0;padding:0} and html,body{height:100%}; use CSS variables; lay out ONLY with flexbox/grid + gap; sizes in %, rem, clamp(), min(); use min-height:100dvh (never fixed pixel heights); no fixed widths above 320px; no position:absolute for normal layout; overflow-wrap:anywhere on text; everything must fit a 360px wide phone with no horizontal scroll; add an @media (max-width:600px) block. (4) JS: every id used in getElementById/querySelector must exist in the HTML; define every function you call; no undefined variables; init inside DOMContentLoaded; null-check elements; no unfinished code, no "..." placeholders, no TODO. Keep the file under about 500 lines so it is never cut off. (5) No external images and no required remote fonts; no libraries unless asked (then only cdnjs with an exact version); icons = inline SVG or emoji. (6) Before finishing, silently re-check: tags balanced, quotes closed, braces matched, every class/id used in CSS and JS really exists.';
-function premX(msgs,t){if(!prOn())return'';const l=[...msgs].reverse().find(x=>x.role==='user'),q=l?tx(l):'';return(mode==='code'||BUILD.test(q))?'\n'+(t==='g'?PREM:PREM_L+'\n'+CQ):''}
+function premX(msgs,t){if(!prOn()||mode==='ppt')return'';const l=[...msgs].reverse().find(x=>x.role==='user'),q=l?tx(l):'';return(mode==='code'||BUILD.test(q))?'\n'+(t==='g'?PREM:PREM_L+'\n'+CQ):''}
 async function ask(m,msgs,cb){const t=P[m.prov].t,PX=premX(msgs,t),sys=DS+(m.sys?'\n'+m.sys:'')+(MS[mode]?'\n'+MS[mode]:'')+PX;
  if(t==='g'){
   const nm=v=>v.trim().replace(/^models\//i,'').replace(/[\s_]+/g,'-').toLowerCase();
@@ -490,7 +509,7 @@ async function ask(m,msgs,cb){const t=P[m.prov].t,PX=premX(msgs,t),sys=DS+(m.sys
   for(let k=0;k<ids.length;k++){const id=ids[k];let retry=false;
    for(let a=0;a<6;a++){
     try{
-     const gc=/gemini-3/.test(id)?{generationConfig:{thinkingConfig:{thinkingLevel:(mode==='code'||PX)?'high':$('th').value},maxOutputTokens:(mode==='code'||PX)?65536:8192}}:{generationConfig:{maxOutputTokens:(mode==='code'||PX)?65536:8192}};
+     const gc=/gemini-3/.test(id)?{generationConfig:{thinkingConfig:{thinkingLevel:(mode==='code'||mode==='ppt'||PX)?'high':$('th').value}}}:{};
      const r=await fetch(`${m.base}/models/${encodeURIComponent(id)}:streamGenerateContent?alt=sse&key=${encodeURIComponent(m.key)}`,{method:'POST',headers:{'Content-Type':'application/json'},
       body:JSON.stringify({contents:msgs.map(x=>({role:x.role==='user'?'user':'model',parts:[{text:tx(x)},...bin(x).map(f=>({inlineData:{mimeType:f.mime,data:f.data}}))]})),...gc,systemInstruction:{parts:[{text:sys}]}})});
      if(!r.ok){let j={};try{j=await r.json()}catch(e){}const er=new Error(j.error?.message||r.status);er.code=r.status;throw er}
@@ -555,7 +574,7 @@ const adjO=(msg,b)=>{
  return false};
 async function callA(m,sys,ms,code,cb,st){
  const body={model:m.model,max_tokens:32000,stream:true,system:sys,messages:mapA(ms)};
- if(code)body.thinking={type:'enabled',budget_tokens:16000};
+ if(code)body.thinking={type:'enabled',budget_tokens:8000};
  carry(body,st&&st.b);if(st)st.b=body;
  const r=await post(`${m.base}/messages`,{'Content-Type':'application/json','x-api-key':m.key,'anthropic-version':'2023-06-01','anthropic-dangerous-direct-browser-access':'true'},body,adjA);
  if(!/event-stream/i.test(r.headers.get('content-type')||'')){const j=await r.json();return{text:clean((j.content||[]).filter(p=>p.type==='text').map(p=>p.text||'').join('')),stop:j.stop_reason}}
@@ -567,7 +586,7 @@ async function callA(m,sys,ms,code,cb,st){
  catch(e){if(!text||e.name==='AbortError')throw e;stop='error'}
  return{text:clean(text),stop}}
 async function callO(m,sys,ms,code,cb,st){
- const body={model:m.model,messages:mapO(sys,ms),stream:true,max_tokens:32000};
+ const body={model:m.model,messages:mapO(sys,ms),stream:true,max_tokens:16000};
  if(code)body.temperature=.3;
  carry(body,st&&st.b);if(st)st.b=body;
  const r=await post(`${m.base}/chat/completions`,{'Content-Type':'application/json','Authorization':'Bearer '+m.key},body,adjO);
@@ -585,17 +604,33 @@ async function callO(m,sys,ms,code,cb,st){
  return{text:clean(text),stop}}
 
 const ENH=' — Premium quality: ultra-detailed, professional composition, cinematic lighting, rich colour grading, sharp focus. No watermark, no garbled text.';
+function enh(p){return prOn()&&p.length<500?p+ENH:p}
+async function genImg(m,p){p=enh(p);
+ if(m.prov==='gemini'){const mid=(m.img||P.gemini.i).trim();
+  const r=await fetch(`${m.base}/models/${encodeURIComponent(mid)}:generateContent?key=${encodeURIComponent(m.key)}`,{method:'POST',headers:{'Content-Type':'application/json'},
+   body:JSON.stringify({contents:[{role:'user',parts:[{text:p}]}],generationConfig:{responseModalities:['TEXT','IMAGE']}})});
+  const j=await r.json();if(!r.ok)throw new Error(j.error?.message||r.status);
+  const ps=j.candidates?.[0]?.content?.parts||[],imgs=ps.filter(x=>x.inlineData).map(x=>({mime:x.inlineData.mimeType,data:x.inlineData.data}));
+  if(!imgs.length)throw new Error('Image nahi bani. Image model ka naam check karo (settings me "Image model").');
+  return{imgs,text:ps.map(x=>x.text||'').join('')}}
+ if(m.prov==='openai'){const r=await fetch(`${m.base}/images/generations`,{method:'POST',headers:{'Content-Type':'application/json','Authorization':'Bearer '+m.key},body:JSON.stringify({model:m.img||P.openai.i,prompt:p,size:'1024x1024'})});
+  const j=await r.json();if(!r.ok)throw new Error(j.error?.message||r.status);
+  return{imgs:j.data.filter(d=>d.b64_json).map(d=>({mime:'image/png',data:d.b64_json})),text:''}}
+ throw new Error('Image banane ke liye Gemini ya OpenAI model chuno.')}
 
+let ac=null,runId=0;
 const _fx=window.fetch.bind(window);window.fetch=(u,o)=>{o=o||{};if(ac&&!o.signal)o.signal=ac.signal;return _fx(u,o)};
 function stopGen(){runId++;try{ac&&ac.abort()}catch(e){}ac=null;busy=false;$('send').classList.remove('busy');document.querySelector('.bx').classList.remove('busy');renderChat()}
 async function send(rt,rf){const m=cm(),re=rt!==undefined,txt=re?rt:$('inp').value.trim(),fl=re?rf:pend;if(busy)stopGen();if(!txt&&!fl.length)return;if(!m){openM(false);return}
  if(!cc())newChat();const c=cc(),um={role:'user',text:txt,files:fl};if(!re){pend=[];rAtt()}
  c.msgs.push(um);if(c.msgs.length===1)c.title=(txt||um.files[0].name).slice(0,38);
  if(!re){$('inp').value='';$('inp').style.height=''}const my=++runId;ac=new AbortController();busy=true;$('send').classList.add('busy');document.querySelector('.bx').classList.add('busy');justSent=true;renderChat();justSent=false;renderList();
- const w=bub({role:'assistant',think:true,text:''});const by=m.name||m.model;
+ const vm=mode==='video',w=bub({role:'assistant',think:!gen&&!vm,text:gen?'Image ban rahi hai... 🎨':vm?'Video ban raha hai... 🎬':''});const by=m.name||m.model;
  try{
-  const hist=c.msgs.filter(x=>!x.err&&!(x.role==='assistant'&&!x.text)).map(x=>x);
-  const a=await ask(m,hist,s=>{if(my!==runId)return;w.innerHTML=md(s);$('chat').scrollTop=1e9});if(my===runId)c.msgs.push({role:'assistant',text:a,by})
+  if(gen){const g=await genImg(m,txt);if(my===runId)c.msgs.push({role:'assistant',text:g.text,imgs:g.imgs,by})}
+  else if(vm){const u=await genVid(m,txt,t=>{if(my===runId)w.textContent=t});if(my===runId)c.msgs.push({role:'assistant',text:'',vids:[{url:u}],by})}
+  else{const hist=c.msgs.filter(x=>!x.err&&!(x.role==='assistant'&&!x.text)).map(x=>x);
+   const a=await ask(m,hist,s=>{if(my!==runId)return;w.innerHTML=md(s);$('chat').scrollTop=1e9});if(my===runId)c.msgs.push({role:'assistant',text:a,by})}
  }catch(e){if(my===runId)c.msgs.push({role:'assistant',text:'Error: '+e.message+'\n(Model name aur API key check karo'+(/fetch|network/i.test(e.message)?'. Network/CORS issue bhi ho sakta hai — NVIDIA jaise kuch providers browser se direct block karte hain)':')'),err:1})}
  if(my!==runId)return;ac=null;busy=false;$('send').classList.remove('busy');document.querySelector('.bx').classList.remove('busy');store();renderChat()}
 $('inp').addEventListener('input',e=>{e.target.style.height='auto';e.target.style.height=Math.min(e.target.scrollHeight,150)+'px'});
@@ -607,17 +642,17 @@ function keyLink(){const u=KL[$('prov').value];$('kl').style.display=u?'block':'
 const MS2={ashna:['gpt-4o-mini'],gemini:['gemini-3.8-flash','gemini-2.5-flash','gemini-2.5-pro'],openai:['gpt-4o','gpt-4o-mini'],anthropic:['claude-sonnet-4-5'],nvidia:['meta/llama-3.3-70b-instruct','meta/llama-3.1-405b-instruct','nvidia/llama-3.1-nemotron-70b-instruct','deepseek-ai/deepseek-r1','qwen/qwen2.5-coder-32b-instruct'],groq:['llama-3.3-70b-versatile','llama-3.1-8b-instant'],deepseek:['deepseek-chat','deepseek-reasoner'],openrouter:['google/gemini-2.5-flash'],mistral:['mistral-large-latest'],xai:['grok-4'],together:['meta-llama/Llama-3.3-70B-Instruct-Turbo']};
 function sug(){$('sug').innerHTML=(MS2[$('prov').value]||[]).map(x=>`<span class="chip" style="cursor:pointer" onclick="$('mdl').value='${x}'">${x}</span>`).join('')}
 function autoProv(){if(editing)return;const k=$('key').value.trim();const g=[[/^AIza/,'gemini'],[/^sk-ant-/,'anthropic'],[/^sk-or-/,'openrouter'],[/^gsk_/,'groq'],[/^nvapi-/,'nvidia'],[/^xai-/,'xai'],[/^sk-/,'openai']].find(x=>x[0].test(k));if(g&&$('prov').value!==g[1]){$('prov').value=g[1];presetP()}}
-function presetP(){keyLink();$('mlab').textContent=$('prov').value==='ashna'?'Model ya Agent ID (apne agent ki ID yahan paste karo)':'Model';const p=P[$('prov').value];$('base').value=p.b;if(!editing)$('mdl').value=p.m;sug()}
+function presetP(){keyLink();$('mlab').textContent=$('prov').value==='ashna'?'Model ya Agent ID (apne agent ki ID yahan paste karo)':'Model';const p=P[$('prov').value];$('base').value=p.b;$('img').placeholder=p.i||'(is provider me nahi)';if(!editing)$('mdl').value=p.m;sug()}
 function openM(ed){editing=null;if(ed){editing=cm();if(!editing){alert('Pehle model jodo');return}}
  $('mt').textContent=editing?'Model edit karo':'Model jodo';$('del').style.display=editing?'block':'none';
- if(editing){$('prov').value=editing.prov;$('nm').value=editing.name||'';$('mdl').value=editing.model;$('key').value=editing.key;$('base').value=editing.base;$('fb').value=editing.fb||'';$('sys').value=editing.sys||''}
- else{$('prov').value='gemini';presetP();$('nm').value='';$('key').value='';$('fb').value='';$('sys').value=''}
+ if(editing){$('prov').value=editing.prov;$('nm').value=editing.name||'';$('mdl').value=editing.model;$('key').value=editing.key;$('base').value=editing.base;$('img').value=editing.img||'';$('vid').value=editing.vid||'';$('fb').value=editing.fb||'';$('sys').value=editing.sys||''}
+ else{$('prov').value='gemini';presetP();$('nm').value='';$('key').value='';$('img').value='';$('vid').value='';$('fb').value='';$('sys').value=''}
  keyLink();sug();$('adv').open=false;$('sb').classList.remove('open');$('modal').classList.add('on')}
 function openSet(){renderML();$('sb').classList.remove('open');$('modal2').classList.add('on')}
 function setClose(){$('modal2').classList.remove('on')}
 function renderML(){const el=$('ml');el.innerHTML=S.length?'':'<div class="tag">Abhi koi model nahi hai. Corner ke ➕ se jodo.</div>';S.forEach(x=>{const d=document.createElement('div');d.className='ci'+(x.id===cur?' on':'');d.innerHTML=`<span>${esc(x.name||x.model)}</span><b>${esc(x.prov)}</b>`;d.onclick=()=>{cur=x.id;store();renderSel();renderML()};el.appendChild(d)})}
 function closeM(){$('modal').classList.remove('on')}
-function saveM(){const o={prov:$('prov').value,name:$('nm').value.trim(),model:$('mdl').value.trim(),key:$('key').value.trim(),base:($('base').value.trim()||P[$('prov').value].b).replace(/\/+$/,''),fb:$('fb').value.trim(),sys:$('sys').value.trim()};
+function saveM(){const o={prov:$('prov').value,name:$('nm').value.trim(),model:$('mdl').value.trim(),key:$('key').value.trim(),base:($('base').value.trim()||P[$('prov').value].b).replace(/\/+$/,''),img:$('img').value.trim(),vid:$('vid').value.trim(),fb:$('fb').value.trim(),sys:$('sys').value.trim()};
  if(!o.model||!o.key||!o.base){alert(!o.key?'API key daalo':!o.model?'Model ka naam daalo':'Custom provider me Base URL (Advanced me) daalo');return}
  if(editing)Object.assign(editing,o);else{o.id='m'+Date.now();S.push(o);cur=o.id}
  store();renderSel();closeM()}
@@ -676,9 +711,94 @@ async function testM(){const pv=$('prov').value,t=P[pv].t,o={base:($('base').val
  const why=keyBad?'API key galat hai ya permission nahi.':r.status===404?'URL ya Model/Agent ID galat hai.':r.status===429?'Limit ya credits khatam.':r.status===400?'Request galat (model ka naam check karo).':'Server ne error diya.';
  out.textContent='❌ HTTP '+r.status+' — '+why+'\n'+msg}
 $('pm').checked=prOn();
-
+/* ===== presentation engine ===== */
+const THEMES={aurora:{bg:'#0b1026',bg2:'#1d2a6b',acc:'#35f0c0',acc2:'#8a5bff',tx:'#ffffff',mu:'#b9c6ff'},sunset:{bg:'#2a0f3d',bg2:'#c2417a',acc:'#ffd08a',acc2:'#ff7a59',tx:'#ffffff',mu:'#ffd9ea'},midnight:{bg:'#0a0a12',bg2:'#1c1c33',acc:'#ffc857',acc2:'#e9724c',tx:'#ffffff',mu:'#b3b3c9'},royal:{bg:'#1a0840',bg2:'#5a2a8c',acc:'#ff7ad9',acc2:'#7aa8ff',tx:'#ffffff',mu:'#d6c4ff'},forest:{bg:'#07251c',bg2:'#17694a',acc:'#b6f27a',acc2:'#5ee0b0',tx:'#ffffff',mu:'#bfe8d4'},light:{bg:'#f7f5ff',bg2:'#e4dcff',acc:'#6a4cff',acc2:'#ff5fa2',tx:'#1d1238',mu:'#5d4f86'}};
+const DK={},DKI={};
+const hs=x=>{let h=5381;for(let i=0;i<x.length;i++)h=((h<<5)+h+x.charCodeAt(i))|0;return 'd'+(h>>>0).toString(36)};
+function deckOf(l,c){if(!/json|deck|ppt/i.test(l||'')&&!/"slides"\s*:/.test(c))return null;let d;
+ try{d=JSON.parse(c)}catch(e){if(/"slides"\s*:/.test(c)){const n=(c.match(/"layout"/g)||[]).length;return `<div class="dk" style="background:linear-gradient(135deg,#1a0840,#5a2a8c)"><div class="dkh"><span class="dki">⏳</span><div><b>Presentation ban rahi hai...</b><small>${n} slides likhi ja chuki hain</small></div></div></div>`}return null}
+ if(!d||!Array.isArray(d.slides))return null;const k=hs(c);DK[k]=d;(DKI[k]||[]).forEach((u,i)=>{if(u&&d.slides[i])d.slides[i].img=u});const T=THEMES[d.theme]||THEMES.royal;
+ return `<div class="dk" style="background:linear-gradient(135deg,${T.bg},${T.bg2});${d.theme==='light'?'color:#1d1238':''}"><div class="dkh"><span class="dki">🎞️</span><div><b>${esc(d.title||'Presentation')}</b><small>${d.slides.length} slides · ${esc(d.theme||'royal')}</small></div></div><span class="bt"><button onclick="dkPv('${k}')">▶ Preview</button><button onclick="dkPptx('${k}',this)">⬇ .pptx</button><button onclick="dkHtml('${k}')">⬇ HTML</button><button onclick="dkImg('${k}',this)">🖼️ Images jodo</button></span></div>`}
+function deckCSS(T){return `*{box-sizing:border-box;margin:0}html,body{height:100%;overflow:hidden;background:#000;font-family:"Poppins","Segoe UI",system-ui,sans-serif;color:${T.tx}}
+#st{position:absolute;left:50%;top:50%;width:1280px;height:720px;transform-origin:50% 50%;background:linear-gradient(135deg,${T.bg},${T.bg2});overflow:hidden}
+.s{position:absolute;inset:0;padding:72px 92px;opacity:0;visibility:hidden;transform:translateX(60px) scale(.98);transition:opacity .6s,transform .7s cubic-bezier(.2,.8,.2,1),visibility 0s .7s;display:flex;flex-direction:column;justify-content:center}
+.s.on{opacity:1;visibility:visible;transform:none;transition-delay:0s}.s.pv{transform:translateX(-60px) scale(.98)}
+.s::before,.s::after{content:"";position:absolute;border-radius:50%;pointer-events:none}
+.s::before{width:640px;height:640px;right:-180px;top:-220px;background:radial-gradient(closest-side,${T.acc}55,transparent)}
+.s::after{width:560px;height:560px;left:-160px;bottom:-240px;background:radial-gradient(closest-side,${T.acc2}44,transparent)}
+.s>*{position:relative;z-index:1}
+.a{opacity:0;transform:translateY(24px)}.s.on .a{animation:up .7s cubic-bezier(.2,.8,.2,1) both;animation-delay:calc(var(--d,0)*.1s)}
+@keyframes up{to{opacity:1;transform:none}}
+h1{font-size:84px;line-height:1.05;font-weight:800;letter-spacing:-1.5px;background:linear-gradient(100deg,${T.tx},${T.acc});-webkit-background-clip:text;background-clip:text;color:transparent;max-width:760px;padding-bottom:6px}
+.kick{font-size:20px;letter-spacing:6px;text-transform:uppercase;color:${T.acc};margin-bottom:22px;font-weight:600}
+p{font-size:30px;color:${T.mu};margin-top:22px;max-width:760px;line-height:1.4}
+.bar{display:block;width:120px;height:8px;border-radius:8px;margin-top:34px;background:linear-gradient(90deg,${T.acc},${T.acc2})}
+.mid{align-items:center;text-align:center}.mid h1,.mid p{margin-left:auto;margin-right:auto;max-width:980px}.mid .bar{margin-left:auto;margin-right:auto}
+h2{font-size:52px;font-weight:800;margin-bottom:34px;letter-spacing:-.5px}h2::after{content:"";display:block;width:90px;height:6px;border-radius:6px;margin-top:16px;background:linear-gradient(90deg,${T.acc},${T.acc2})}
+ul{list-style:none;padding:0}li{font-size:32px;line-height:1.35;padding:11px 0 11px 44px;position:relative}
+li::before{content:"";position:absolute;left:0;top:25px;width:16px;height:16px;border-radius:5px;transform:rotate(45deg);background:linear-gradient(135deg,${T.acc},${T.acc2})}
+.bw{display:flex;gap:56px;align-items:center}.bw ul{flex:1}.bw .im{flex:0 0 440px;height:400px}
+.im{border-radius:26px;background-size:cover;background-position:center;box-shadow:0 30px 70px rgba(0,0,0,.4),0 0 0 1px ${T.acc}55}
+.s.t .im{position:absolute;right:0;top:0;width:44%;height:100%;border-radius:0;box-shadow:none;-webkit-mask-image:linear-gradient(90deg,transparent,#000 40%);mask-image:linear-gradient(90deg,transparent,#000 40%)}
+.stt{display:grid;grid-template-columns:repeat(2,1fr);gap:28px}.sc{padding:34px 30px;border-radius:26px;background:${T.tx}14;border:1px solid ${T.acc}55}
+.sc b{display:block;font-size:84px;line-height:1.05;font-weight:800;background:linear-gradient(100deg,${T.acc},${T.acc2});-webkit-background-clip:text;background-clip:text;color:transparent}.sc span{font-size:26px;color:${T.mu};display:block;margin-top:10px}
+.tc{display:grid;grid-template-columns:1fr 1fr;gap:40px}.col{padding:30px 34px;border-radius:26px;background:${T.tx}12;border:1px solid ${T.acc}44}.col h3{font-size:32px;color:${T.acc};margin-bottom:8px}.col li{font-size:27px}
+.qm{font-size:200px;line-height:.6;height:110px;color:${T.acc};font-family:Georgia,serif}blockquote{font-size:54px;line-height:1.25;font-weight:600;font-style:italic;max-width:980px}
+.n{position:absolute!important;right:44px;bottom:26px;font-size:18px;color:${T.mu};z-index:2}
+#pg{position:fixed;left:0;top:0;height:4px;background:linear-gradient(90deg,${T.acc},${T.acc2});transition:width .4s;z-index:9}
+.ct{position:fixed;bottom:12px;left:50%;transform:translateX(-50%);display:flex;gap:10px;z-index:9;opacity:.55;transition:opacity .3s}.ct:hover{opacity:1}
+.ct button{width:44px;height:44px;border-radius:50%;border:0;background:#ffffff33;color:#fff;font-size:20px;-webkit-backdrop-filter:blur(8px);backdrop-filter:blur(8px)}`}
+function deckHTML(d){const T=THEMES[d.theme]||THEMES.royal,S=d.slides||[];
+ const A=n=>`class="a" style="--d:${n}"`,li=a=>(a||[]).map((x,j)=>`<li ${A(j+2)}>${esc(x)}</li>`).join('');
+ const sl=S.map((s,i)=>{const L=s.layout||'bullets',im=s.img?`<div class="im a" style="background-image:url(${s.img})"></div>`:'';let b='',cl='s';
+  if(L==='title'){cl='s t';b=`${im}<div><div class="kick a" style="--d:0">${esc(d.title||'')}</div><h1 ${A(1)}>${esc(s.title||'')}</h1><p ${A(2)}>${esc(s.subtitle||'')}</p><i class="bar a" style="--d:3"></i></div>`}
+  else if(L==='closing'){cl='s mid';b=`<h1 ${A(0)}>${esc(s.title||'')}</h1><p ${A(1)}>${esc(s.subtitle||'')}</p><i class="bar a" style="--d:2"></i>`}
+  else if(L==='quote'){cl='s mid';b=`<div class="qm a" style="--d:0">“</div><blockquote ${A(1)}>${esc(s.quote||s.title||'')}</blockquote><p ${A(2)}>— ${esc(s.author||'')}</p>`}
+  else if(L==='stats')b=`<h2 ${A(0)}>${esc(s.title||'')}</h2><div class="stt">${(s.stats||[]).slice(0,4).map((x,j)=>`<div class="sc a" style="--d:${j+1}"><b>${esc(x.v)}</b><span>${esc(x.l)}</span></div>`).join('')}</div>`;
+  else if(L==='two-col')b=`<h2 ${A(0)}>${esc(s.title||'')}</h2><div class="tc">${['left','right'].map((k,j)=>`<div class="col a" style="--d:${j+1}"><h3>${esc((s[k]||{}).h||'')}</h3><ul>${((s[k]||{}).b||[]).map(x=>`<li>${esc(x)}</li>`).join('')}</ul></div>`).join('')}</div>`;
+  else b=`<h2 ${A(0)}>${esc(s.title||'')}</h2><div class="bw"><ul>${li(s.bullets)}</ul>${im}</div>`;
+  return `<section class="${cl}">${b}<div class="n">${i+1} / ${S.length}</div></section>`}).join('');
+ const js="var c=0,ss=[].slice.call(document.querySelectorAll('.s')),st=document.getElementById('st'),pg=document.getElementById('pg');function fit(){var k=Math.min(innerWidth/1280,innerHeight/720);st.style.transform='translate(-50%,-50%) scale('+k+')'}function go(n){c=Math.max(0,Math.min(ss.length-1,n));ss.forEach(function(e,i){e.classList.toggle('on',i===c);e.classList.toggle('pv',i<c)});pg.style.width=((c+1)/ss.length*100)+'%'}function fs(){var e=document.documentElement;if(document.fullscreenElement){document.exitFullscreen()}else{var p=(e.requestFullscreen||e.webkitRequestFullscreen).call(e);if(p&&p.then)p.then(function(){try{screen.orientation.lock('landscape').catch(function(){})}catch(x){}})}}addEventListener('resize',fit);addEventListener('keydown',function(e){if(e.key==='ArrowRight'||e.key===' '||e.key==='PageDown')go(c+1);else if(e.key==='ArrowLeft'||e.key==='PageUp')go(c-1);else if(e.key==='f')fs()});var tx=0;addEventListener('touchstart',function(e){tx=e.touches[0].clientX},{passive:true});addEventListener('touchend',function(e){var dx=e.changedTouches[0].clientX-tx;if(Math.abs(dx)>50){go(dx<0?c+1:c-1);window._sw=1;setTimeout(function(){window._sw=0},300)}},{passive:true});document.addEventListener('click',function(e){if(window._sw||e.target.closest('.ct'))return;go(e.clientX<innerWidth*.33?c-1:c+1)});fit();go(0);";
+ return `<!DOCTYPE html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>${esc(d.title||'Presentation')}</title><link href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;600;800&display=swap" rel="stylesheet"><style>${deckCSS(T)}</style></head><body><div id="pg"></div><div id="st">${sl}</div><div class="ct"><button onclick="go(c-1)">‹</button><button onclick="fs()">⛶</button><button onclick="go(c+1)">›</button></div>\x3cscript>${js}\x3c/script></body></html>`}
+const dfn=d=>(d.title||'S-AI-presentation').replace(/[^\w\u0900-\u097F\- ]+/g,'').trim().slice(0,40)||'presentation';
+function dkPv(k){const d=DK[k];if(!d)return;$('dvf').srcdoc=deckHTML(d);$('dv').classList.add('on')}
 function dvClose(){$('dv').classList.remove('on');$('dvf').srcdoc=''}
-
+function dkHtml(k){const d=DK[k];if(!d)return;const u=URL.createObjectURL(new Blob([deckHTML(d)],{type:'text/html'})),a=document.createElement('a');a.href=u;a.download=dfn(d)+'.html';document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(u),4000)}
+async function loadPptx(){if(window.PptxGenJS)return;await new Promise((ok,no)=>{const x=document.createElement('script');x.src='https://cdnjs.cloudflare.com/ajax/libs/pptxgenjs/3.12.0/pptxgen.bundle.js';x.onload=ok;x.onerror=()=>no(new Error('PPT library load nahi hui. Internet check karo.'));document.head.appendChild(x)})}
+function bgPng(T){const cv=document.createElement('canvas');cv.width=1280;cv.height=720;const x=cv.getContext('2d'),g=x.createLinearGradient(0,0,1280,720);g.addColorStop(0,T.bg);g.addColorStop(1,T.bg2);x.fillStyle=g;x.fillRect(0,0,1280,720);
+ const gl=(cx,cy,rr,col,a)=>{const q=x.createRadialGradient(cx,cy,0,cx,cy,rr);q.addColorStop(0,col+a);q.addColorStop(1,col+'00');x.fillStyle=q;x.fillRect(0,0,1280,720)};gl(1150,60,460,T.acc,'55');gl(70,700,420,T.acc2,'44');return cv.toDataURL('image/png')}
+async function dkPptx(k,b){const d=DK[k];if(!d)return;const o=b.textContent;b.textContent='⏳ Ban rahi hai...';
+ try{await loadPptx();const T=THEMES[d.theme]||THEMES.royal,c=h=>h.replace('#',''),px=new PptxGenJS(),bg=bgPng(T),F='Calibri';px.layout='LAYOUT_WIDE';px.title=d.title||'S-AI';
+  d.slides.forEach((s,i)=>{const sl=px.addSlide();sl.background={data:bg};const L=s.layout||'bullets';
+   const tt=(t,x,y,w,h,sz,col,ex)=>sl.addText(String(t||''),Object.assign({x,y,w,h,fontFace:F,fontSize:sz,color:c(col),valign:'top',fit:'shrink',margin:0},ex||{}));
+   const bl=(a,x,y,w,h,sz)=>sl.addText((a||[]).map(t=>({text:String(t),options:{bullet:{indent:22},breakLine:true,paraSpaceAfter:12}})),{x,y,w,h,fontFace:F,fontSize:sz,color:c(T.tx),valign:'top',fit:'shrink',margin:0});
+   const bar=(x,y,w)=>sl.addShape(px.ShapeType.roundRect,{x,y,w,h:.08,fill:{color:c(T.acc)},line:{color:c(T.acc),width:0},rectRadius:.04});
+   const card=(x,y,w,h)=>sl.addShape(px.ShapeType.roundRect,{x,y,w,h,fill:{color:'FFFFFF',transparency:90},line:{color:c(T.acc),width:1},rectRadius:.2});
+   if(L==='title'){if(s.img)sl.addImage({data:s.img,x:8.2,y:0,w:5.13,h:7.5,sizing:{type:'cover',w:5.13,h:7.5}});tt((d.title||'').toUpperCase(),.9,1.6,7,.4,14,T.acc,{bold:true,charSpacing:6});tt(s.title,.9,2.1,s.img?7:11.5,2.3,48,T.tx,{bold:true});bar(.9,4.55,1.4);tt(s.subtitle,.9,4.85,s.img?7:10,1.2,22,T.mu)}
+   else if(L==='closing'){tt(s.title,1,2.3,11.33,1.9,52,T.tx,{bold:true,align:'center',valign:'middle'});bar(5.97,4.35,1.4);tt(s.subtitle,1.5,4.7,10.33,1,22,T.mu,{align:'center'})}
+   else if(L==='quote'){tt('\u201C',.9,.6,2,2,120,T.acc,{fontFace:'Georgia'});tt(s.quote||s.title,1.3,2.1,10.7,3,34,T.tx,{italic:true,bold:true,valign:'middle'});tt('\u2014 '+(s.author||''),1.3,5.5,10,.6,20,T.mu)}
+   else if(L==='stats'){tt(s.title,.8,.6,11.7,1,36,T.tx,{bold:true});bar(.8,1.5,1.2);(s.stats||[]).slice(0,4).forEach((x,j)=>{const cw=5.7,ch=2.3,xx=.8+(j%2)*(cw+.3),yy=2.0+Math.floor(j/2)*(ch+.3);card(xx,yy,cw,ch);tt(x.v,xx+.35,yy+.3,cw-.7,1.1,46,T.acc,{bold:true});tt(x.l,xx+.35,yy+1.4,cw-.7,.7,18,T.mu)})}
+   else if(L==='two-col'){tt(s.title,.8,.6,11.7,1,36,T.tx,{bold:true});bar(.8,1.5,1.2);['left','right'].forEach((q,j)=>{const o2=s[q]||{},xx=.8+j*6;card(xx,1.9,5.7,4.9);tt(o2.h,xx+.3,2.1,5.1,.6,22,T.acc,{bold:true});bl(o2.b,xx+.3,2.8,5.1,3.8,18)})}
+   else{tt(s.title,.8,.6,11.7,1,36,T.tx,{bold:true});bar(.8,1.5,1.2);bl(s.bullets,.8,1.9,s.img?6.9:11.7,5,24);if(s.img)sl.addImage({data:s.img,x:8.2,y:1.8,w:4.4,h:4.9,sizing:{type:'cover',w:4.4,h:4.9}})}
+   tt((i+1)+' / '+d.slides.length,11.6,7.0,1.2,.3,10,T.mu,{align:'right'});if(s.notes)sl.addNotes(String(s.notes))});
+  await px.writeFile({fileName:dfn(d)+'.pptx'});b.textContent='✅ Download ho gayi'}
+ catch(e){alert('PPT nahi bani: '+e.message);b.textContent=o;return}
+ setTimeout(()=>b.textContent=o,2200)}
+async function dkImg(k,b){const d=DK[k],m=cm();if(!d)return;
+ if(!m||!(m.prov==='gemini'||m.prov==='openai')){alert('Slide images ke liye Gemini ya OpenAI model chuno.');return}
+ const ix=d.slides.map((s,i)=>s.imagePrompt&&!s.img?i:-1).filter(i=>i>=0).slice(0,5);if(!ix.length){alert('Is presentation me image wali slides nahi hain, ya images pehle se judi hain.');return}
+ const o=b.textContent;DKI[k]=DKI[k]||[];
+ for(let j=0;j<ix.length;j++){b.textContent='🖼️ '+(j+1)+'/'+ix.length+' ban rahi hai...';
+  try{const r=await genImg(m,d.slides[ix[j]].imagePrompt+'. Wide composition, no text, no watermark.'),g=r.imgs[0],u='data:'+g.mime+';base64,'+g.data;DKI[k][ix[j]]=u;d.slides[ix[j]].img=u}catch(e){alert('Image nahi bani: '+e.message);break}}
+ b.textContent='✅ Images jud gayi (ab Preview / .pptx me aayengi)';setTimeout(()=>b.textContent=o,3000)}
+applyTheme();
+renderChat();
+</script>
+<script>
+var deferredPrompt=null,swErr='';
+if('serviceWorker' in navigator&&/^https?:/.test(location.protocol))addEventListener('load',function(){navigator.serviceWorker.register('sw.js').catch(function(e){swErr=String(e&&e.message||e)})});
+addEventListener('beforeinstallprompt',function(e){e.preventDefault();deferredPrompt=e;document.getElementById('ibt').textContent='✅ Chrome install ke liye ready hai — button dabao.'});
+addEventListener('appinstalled',function(){deferredPrompt=null;document.getElementById('ibt').textContent='✅ Install ho gayi! Home screen / app drawer me S-AI dekho.'});
 async function instDiag(){var L=[],ok=function(b,t){L.push((b?'✅ ':'❌ ')+t)};
  ok(location.protocol==='https:'||location.hostname==='localhost','HTTPS link ('+location.protocol+')');
  ok(!(matchMedia('(display-mode: standalone)').matches),'Browser me khula hai (app me nahi)');

@@ -1,7 +1,7 @@
 # S-AI
 
-Apna personal AI chat app — ek hi `index.html` me. Coding aur writing ke liye personal AI chat. Gemini, OpenAI, Claude, Groq, DeepSeek, OpenRouter jaise providers ke saath.
-10 UI themes, Day/Night mode aur wallpapers. Focus: accurate coding + clean writing.
+Apna personal AI chat app — ek hi `index.html` me. Chat, image, video (Gemini Veo), code aur PPT; Gemini, OpenAI, Claude, Groq, DeepSeek, OpenRouter jaise providers ke saath.
+10 UI themes (Glass, Liquid, Neumorph, Clay, Brutal, Neon, Terminal, Material, Solid, Flat), Day/Night mode aur wallpapers.
 
 ## GitHub par daalna
 1. github.com par **New repository** banao (jaise `s-ai`), Public rakho.
